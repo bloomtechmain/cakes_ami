@@ -86,29 +86,41 @@
     footer.className = "site-footer";
     footer.innerHTML = `
 <div class="container">
-  <div class="footer-grid">
+  <div class="f-top">
     <div class="f-brand">
-      <img src="assets/img/logo.png" alt="${esc(B.name)} logo" width="120" height="125" loading="lazy">
+      <a href="index.html" class="f-logo"><img src="assets/img/logo.png" alt="${esc(B.name)} logo" width="88" height="92" loading="lazy"></a>
+      <div>
+        <p class="f-name">${esc(B.name)}</p>
+        <p class="f-tag">${esc(B.tagline)}</p>
+      </div>
+    </div>
+    <a class="btn light f-cta" href="contact.html#custom">Request a quote</a>
+  </div>
+
+  <div class="footer-grid">
+    <div class="f-about">
+      <h4>About us</h4>
       <p>Custom cakes and cupcakes, made to order and decorated by hand for life's sweetest moments.</p>
       ${socials ? `<div class="socials">${socials}</div>` : ""}
-      ${B.instagram ? `<a class="f-qr" href="${esc(B.instagram)}" target="_blank" rel="noopener"><img src="assets/img/instagram-qr.svg" alt="QR code for our Instagram, ${esc(B.instagramHandle)}" width="96" height="96" loading="lazy"><span>Scan to follow us<br>on Instagram<b>${esc(B.instagramHandle)}</b></span></a>` : ""}
     </div>
-    <div><h4>Explore</h4><ul>
+    <div class="f-explore"><h4>Explore</h4><ul class="f-links">
       <li><a href="shop.html">Shop cakes</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="about.html">Our story</a></li><li><a href="contact.html">Contact us</a></li>
     </ul></div>
-    <div><h4>Help</h4><ul>
+    <div class="f-help"><h4>Help</h4><ul class="f-links">
       <li><a href="contact.html#custom">Request a quote</a></li>
       <li><a href="contact.html#faq">FAQ</a></li>
     </ul></div>
-    <div><h4>Say hello</h4><ul>
-      <li><a href="${tel}">${esc(B.phone)}</a></li>
-      <li><a href="mailto:${esc(B.email)}">${esc(B.email)}</a></li>
-      <li>${esc(B.area)}</li>
+    <div class="f-say"><h4>Say hello</h4><ul class="f-contact">
+      <li><span class="f-ic">${I.phone}</span><a href="${tel}">${esc(B.phone)}</a></li>
+      <li><span class="f-ic">${I.mail}</span><a href="mailto:${esc(B.email)}">${esc(B.email)}</a></li>
+      <li><span class="f-ic">${I.pin}</span><span>${esc(B.area)}</span></li>
     </ul></div>
+    ${B.instagram ? `<div class="f-follow"><h4>Follow us</h4><a class="f-qr" href="${esc(B.instagram)}" target="_blank" rel="noopener"><img src="assets/img/instagram-qr.svg" alt="QR code for our Instagram, ${esc(B.instagramHandle)}" width="96" height="96" loading="lazy"><span>Scan to follow us on Instagram<b>${esc(B.instagramHandle)}</b></span></a><a class="f-ig-btn" href="${esc(B.instagram)}" target="_blank" rel="noopener">${I.insta}<span>Follow <b>${esc(B.instagramHandle)}</b> on Instagram</span></a></div>` : ""}
   </div>
+
   <div class="footer-bottom">
     <span>© ${new Date().getFullYear()} ${esc(B.name)}. All rights reserved.</span>
-    <span>${esc(B.tagline)} ♥</span>
+    <a href="#top" class="f-up" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a>
   </div>
 </div>`;
     document.body.append(footer);
@@ -223,6 +235,47 @@
   function show() { const lb = lightbox(), it = lbItems[lbIdx]; $("img", lb).src = it.src; $("img", lb).alt = it.title || ""; $(".lb-cap", lb).textContent = it.title || ""; }
   function openLightbox(items, i) { lbItems = items; lbIdx = i; const lb = lightbox(); show(); lb.classList.add("open"); document.body.style.overflow = "hidden"; $(".lb-close", lb).focus(); }
 
+  /* Mixed-size gallery layout: photos are placed in blocks that each fill a whole
+     2-row band, so the grid never has holes whatever the photo count.
+     Each cell is [col, colSpan, row, rowSpan]. Desktop = 4 columns, mobile = 2. */
+  const BLOCKS4 = {
+    1: [[[1,4,1,2]]],
+    2: [[[1,2,1,2],[3,2,1,2]]],
+    3: [[[1,2,1,2],[3,2,1,1],[3,2,2,1]]],
+    4: [[[1,2,1,2],[3,1,1,2],[4,1,1,1],[4,1,2,1]], [[1,1,1,1],[1,1,2,1],[2,1,1,2],[3,2,1,2]]],
+    5: [[[1,1,1,2],[2,2,1,1],[4,1,1,1],[2,1,2,1],[3,2,2,1]]],
+    6: [[[1,2,1,1],[3,1,1,1],[4,1,1,1],[1,1,2,1],[2,2,2,1],[4,1,2,1]]]
+  };
+  const BLOCKS2 = {
+    1: [[[1,2,1,2]]],
+    2: [[[1,1,1,2],[2,1,1,2]]],
+    3: [[[1,2,1,1],[1,1,2,1],[2,1,2,1]], [[1,1,1,2],[2,1,1,1],[2,1,2,1]]]
+  };
+  function bentoPlan(n, blocks, seq) {
+    const cells = [], use = {}; let row = 1, k = 0;
+    while (cells.length < n) {
+      const left = n - cells.length;
+      let size = Math.min(seq[k++ % seq.length], left);
+      if (left - size === 1 && blocks[size + 1]) size++;          // never leave a lone photo
+      else if (left - size === 1 && size > 2) size--;
+      const variants = blocks[size], times = use[size] || 0;
+      use[size] = times + 1;
+      const v = variants[times % variants.length];                 // alternate mirrored versions
+      v.forEach(([c, cs, r, rs]) => cells.push([`${c} / span ${cs}`, `${row + r - 1} / span ${rs}`]));
+      row += 2;
+    }
+    return cells;
+  }
+  function bento(container) {
+    const figs = $$("figure", container); if (!figs.length) return;
+    const d = bentoPlan(figs.length, BLOCKS4, [4, 5, 4, 6]);
+    const m = bentoPlan(figs.length, BLOCKS2, [3]);
+    figs.forEach((f, i) => {
+      f.style.setProperty("--gc", d[i][0]); f.style.setProperty("--gr", d[i][1]);
+      f.style.setProperty("--mc", m[i][0]); f.style.setProperty("--mr", m[i][1]);
+    });
+  }
+
   function mosaic(container, items) {
     container.innerHTML = items.map((it, i) => `<figure class="reveal" tabindex="0" data-i="${i}"><img src="${esc(it.src)}" alt="${esc(it.title)}" loading="lazy"${it.fallbacks ? ` data-fallbacks="${esc(it.fallbacks.join("|"))}"` : ""}>${it.title ? `<figcaption>${esc(it.title)}</figcaption>` : ""}</figure>`).join("");
     // Try each fallback source in turn (Drive image links are sometimes rate-limited)
@@ -240,6 +293,7 @@
       f.addEventListener("click", open);
       f.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     });
+    if (container.id === "galGrid") bento(container);
     reveal();
   }
 
@@ -251,9 +305,10 @@
   pages.home = () => {
     const cats = $("#homeCats");
     if (cats) cats.innerHTML = D.categories.map(c => `
-<a class="cat-tile reveal" href="shop.html?cat=${c.id}">
-  <div class="arch"><img src="${D.IMG + c.cover}.jpg" alt="${esc(c.name)}" loading="lazy"></div>
-  <h3>${esc(c.name)}</h3><span>${D.products.filter(p => p.category === c.id).length} designs</span>
+<a class="bento-tile reveal" href="shop.html?cat=${c.id}">
+  <img src="${D.IMG + c.cover}.jpg" alt="" loading="lazy">
+  <span class="bt-body"><h3>${esc(c.name)}</h3><span class="bt-count">${D.products.filter(p => p.category === c.id).length} designs</span></span>
+  <span class="bt-go" aria-hidden="true">→</span>
 </a>`).join("");
     const feat = $("#homeFeatured");
     if (feat) feat.innerHTML = ["rose-basket", "garden-rose-tiers", "little-shark", "tea-party-teapot", "rose-swirl-cupcakes", "maple-citizenship", "teddy-tiers", "glam-makeup"].map(id => productCard(byId(id))).join("");
@@ -261,6 +316,7 @@
     if (m) mosaic(m, D.portfolio.slice(0, 8));
     $$('[data-count="designs"]').forEach(el => el.textContent = D.products.length);
     pages.home2();
+    pages.homeCare();
   };
 
   pages.shop = () => {
@@ -426,6 +482,27 @@
     }
   };
 
+  /* ---------- Home: "Made with care" — list drives the photo ---------- */
+  pages.homeCare = () => {
+    const list = $(".care-list"); if (!list) return;
+    const items = [...list.children], imgs = [...document.querySelectorAll(".care-frame img")];
+    let cur = 0, timer;
+    const show = i => {
+      cur = i;
+      items.forEach((li, k) => { li.classList.toggle("on", k === i); li.setAttribute("aria-selected", k === i); });
+      imgs.forEach((im, k) => im.classList.toggle("on", k === i));
+    };
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = () => { if (calm) return; clearInterval(timer); timer = setInterval(() => show((cur + 1) % items.length), 4500); };
+    items.forEach((li, i) => {
+      li.addEventListener("mouseenter", () => { show(i); clearInterval(timer); });
+      li.addEventListener("click", () => { show(i); start(); });
+      li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(i); start(); } });
+    });
+    list.addEventListener("mouseleave", start);
+    start();
+  };
+
   /* ---------- Home: Google reviews ---------- */
   pages.home2 = () => {
     const host = $("#reviews"); if (!host) return;
@@ -433,18 +510,46 @@
     const readUrl = G.url || "https://www.google.com/search?q=" + encodeURIComponent(B.name + " " + B.area + " reviews");
     const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${I.star.repeat(Math.round(n))}</span>`;
     const list = (G.reviews || []).filter(r => r && r.text);
-    host.innerHTML = `
-${G.rating ? `<p class="rv-summary">${stars(+G.rating)}<strong>${esc(G.rating)}</strong> on Google${G.count ? ` · ${esc(G.count)} reviews` : ""}</p>` : ""}
-${list.length ? `<div class="rv-grid">${list.map(r => `<figure class="rv-card reveal">${stars(r.stars || 5)}<blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.name || "")}${r.when ? `<small>${esc(r.when)}</small>` : ""}</figcaption></figure>`).join("")}</div>` :
-  `<p class="center muted rv-empty">Ordered from us before? We'd love to hear how your cake went.</p>`}
-<p class="center rv-btns">
-  <a class="g-btn" href="${esc(readUrl)}" target="_blank" rel="noopener">
-    <span class="g-logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>
+    const gSvg = `<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
+    const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    const paras = t => String(t).split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join("");
+    const card = (r, i) => `<figure class="rv-card reveal">
+  <header class="rv-head">
+    <span class="rv-avatar rv-av${i % 4}" aria-hidden="true">${esc(initials(r.name))}</span>
+    <span class="rv-who"><b>${esc(r.name || "")}</b>${r.meta ? `<small>${esc(r.meta)}</small>` : ""}</span>
+    <span class="rv-g" title="Posted on Google" aria-label="Posted on Google">${gSvg}</span>
+  </header>
+  <div class="rv-rate">${stars(r.stars || 5)}${r.when ? `<small>${esc(r.when)}</small>` : ""}</div>
+  <blockquote class="rv-text">${paras(r.text)}</blockquote>
+  <button type="button" class="rv-more" hidden>Read more</button>
+</figure>`;
+    const H = G.highlight;
+    const gBtn = `<a class="g-btn" href="${esc(readUrl)}" target="_blank" rel="noopener">
+    <span class="g-logo" aria-hidden="true">${gSvg}</span>
     <span class="g-text"><span class="stars" aria-hidden="true">${I.star.repeat(5)}</span><b>Read our Google reviews</b></span>
     <span class="g-arrow" aria-hidden="true">→</span>
-  </a>
-  ${G.writeUrl ? `<a class="btn" href="${esc(G.writeUrl)}" target="_blank" rel="noopener">Leave a review</a>` : ""}
-</p>`;
+  </a>${G.writeUrl ? `<a class="btn" href="${esc(G.writeUrl)}" target="_blank" rel="noopener">Leave a review</a>` : ""}`;
+    const btnHost = $("#rvBtn");
+    if (btnHost) btnHost.innerHTML = `<div class="rv-btns">${gBtn}</div>`;
+    host.innerHTML = `
+${G.rating ? `<p class="rv-summary">${stars(+G.rating)}<strong>${esc(G.rating)}</strong> on Google${G.count ? ` · ${esc(G.count)} reviews` : ""}</p>` : ""}
+${list.length ? `<div class="rv-grid">${list.map(card).join("")}</div>` :
+  `<p class="center muted rv-empty">Ordered from us before? We'd love to hear how your cake went.</p>`}
+${btnHost ? "" : `<div class="rv-btns">${gBtn}</div>`}`;
+    // Long reviews are clamped; show "Read more" only where text is actually cut off
+    const fit = () => host.querySelectorAll(".rv-card").forEach(c => {
+      const t = c.querySelector(".rv-text"), b = c.querySelector(".rv-more");
+      if (c.classList.contains("open")) return;
+      b.hidden = t.scrollHeight <= t.clientHeight + 2;
+    });
+    host.addEventListener("click", e => {
+      const b = e.target.closest(".rv-more"); if (!b) return;
+      const c = b.closest(".rv-card"), open = c.classList.toggle("open");
+      b.textContent = open ? "Show less" : "Read more";
+      b.setAttribute("aria-expanded", open);
+    });
+    fit(); window.addEventListener("load", fit, { once: true });
+    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(fit, 150); });
   };
 
   /* ---------- Quote form: one form for the Contact page and every cake page ---------- */

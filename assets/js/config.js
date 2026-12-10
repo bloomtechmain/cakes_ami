@@ -52,7 +52,17 @@ window.CA_CONFIG = {
     writeUrl: "",
     rating: "",          // e.g. "5.0"
     count: "",           // e.g. "23"
-    reviews: []
+    // highlight: a short line pulled from one review, shown large above the cards
+    highlight: { text: "The design was beautiful, the cake tasted delicious, and everyone loved it.", name: "Ama Fernz" },
+    // meta: optional small line under the name (as shown on Google)
+    reviews: [
+      { name: "Ama Fernz", stars: 5, when: "December 2026",
+        text: "Mr Amila travelled all the way from Vancouver, Canada, to the UK and made an absolutely amazing cake for my 40th birthday. He fulfilled all my special requests perfectly. The design was beautiful, the cake tasted delicious, and everyone loved it. I highly recommend Cakes Ami!" },
+      { name: "Pubudu", stars: 5, when: "December 2026", meta: "6 reviews",
+        text: "Absolutely wonderful experience with CakeAmi! The cake was beautifully designed, incredibly delicious, and made with great attention to detail. The texture was soft and moist, with the perfect balance of sweetness and flavour.\n\nYou can really see the passion, creativity, and dedication that go into making each cake. The presentation was stunning, and the cake made our celebration even more special.\n\nI highly recommend CakeAmi to anyone looking for beautiful, high-quality custom cakes for birthdays, anniversaries, weddings, or any special occasion. Looking forward to ordering again in the future!" },
+      { name: "Charitha Wijetunge", stars: 5, when: "December 2026", meta: "Local Guide · 24 reviews",
+        text: "Highly recommend this amazing cake baker! ❤️ The cake was absolutely beautiful, delicious, and made with so much love and attention to detail. The quality and presentation were outstanding, and everyone loved it. If you're looking for someone who makes beautiful and delicious cakes, I definitely recommend giving them a try. You won't be disappointed!" }
+    ]
   },
 
   /* ---------- Forms fallback (optional) ----------
