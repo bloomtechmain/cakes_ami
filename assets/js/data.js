@@ -15,28 +15,36 @@
     { id: "cupcakes",    name: "Cupcakes",          blurb: "Boxed by the half dozen or dozen",           cover: "rose-cupcakes" }
   ];
 
-  /* sizes: "single" (round cakes), "tiered", "cupcake" */
-  const SIZES = {
-    single: [
-      { id: "6",  label: '6" round',  note: "serves 8–10",  add: 0 },
-      { id: "8",  label: '8" round',  note: "serves 16–20" },
-      { id: "10", label: '10" round', note: "serves 28–32" }
+  /* Quote form options: one form, used on the Contact page and on every cake page */
+  const QUOTE = {
+    themes: [
+      { v: "Birthday", emo: "🎂" }, { v: "Wedding", emo: "💍" }, { v: "Anniversary", emo: "💕" },
+      { v: "Holiday", emo: "🎄" },
+      { v: "Baby / bridal shower", label: "Shower", emo: "🍼" },
+      { v: "Something else", label: "Other", emo: "✨", ask: "What's the occasion? e.g. Graduation, Retirement" }
     ],
-    tiered: [
-      { id: "2t", label: "2 tiers", note: "serves 30–40" },
-      { id: "3t", label: "3 tiers", note: "serves 60–75" }
+    kinds: [
+      { v: "cake", label: "Cake", emo: "🎂" },
+      { v: "cupcakes", label: "Cupcakes", emo: "🧁" },
+      { v: "dessert", label: "Dessert cups", emo: "🍨" }
     ],
-    cupcake: [
-      { id: "6",  label: "Half dozen", note: "6 cupcakes",  mult: 0.55 },
-      { id: "12", label: "Dozen",      note: "12 cupcakes" },
-      { id: "24", label: "Two dozen",  note: "24 cupcakes" }
-    ]
+    cakeSizes: ["6 inch", "8 inch", "10 inch"],
+    cupcakeBox: ["6 per box", "12 per box"],
+    dessertSizes: ["3 oz", "5 oz"],
+    dessertMin: 24,
+    flavours: {
+      cake:     ["Vanilla", "Chocolate", "Red velvet", "Strawberry", "Marble", "Ribbon cake"],
+      cupcakes: ["Vanilla", "Chocolate", "Red velvet", "Strawberry", "Marble"],
+      dessert:  ["Chocolate", "Oreo", "Tiramisu", "Strawberry", "Vanilla"]
+    },
+    swatch: { "Vanilla": "#F3E3B5", "Chocolate": "#5B3426", "Red velvet": "#A3202C", "Strawberry": "#F08AA0",
+      "Marble": "linear-gradient(135deg,#F3E3B5 50%,#5B3426 50%)", "Ribbon cake": "linear-gradient(180deg,#F08AA0 33%,#F3E3B5 33% 66%,#9CCB8A 66%)",
+      "Oreo": "radial-gradient(circle,#fff 30%,#2B1B17 32%)", "Tiramisu": "linear-gradient(180deg,#8A5A3B 40%,#F3E3B5 40%)" }
   };
 
-  const FLAVOURS = ["Vanilla Bean", "Rich Chocolate", "Red Velvet", "Lemon", "Strawberry", "Marble"];
-
-  const P = (id, name, cat, imgs, size, desc, tag) => ({
-    id, name, category: cat, size, tag: tag || "",
+  /* kind: "single" (1-tier cake), "tiered" (2-tier cake), "cupcake", "dessert" */
+  const P = (id, name, cat, imgs, kind, desc, tag) => ({
+    id, name, category: cat, kind, tag: tag || "",
     images: imgs.map(i => IMG + i + ".jpg"), description: desc
   });
 
@@ -50,8 +58,6 @@
       "Lace-textured ivory tiers with a cascade of blush sugar roses and greenery. Elegant for weddings and engagements.", "Signature"),
     P("silver-jubilee", "Silver Jubilee Tiers", "wedding", ["silver-jubilee"], "tiered",
       "A tall, elegant tiered cake with silver detailing and lilac florals, made for milestone birthdays and anniversaries."),
-    P("bride-to-be", "Bride-to-Be Blush Cake", "wedding", ["bride-to-be"], "single",
-      "Ivory buttercream with blush roses and a gold topper of your choice. Made for bridal showers and engagements."),
 
     P("little-shark", "Little Shark Birthday Cake", "kids", ["little-shark"], "single",
       "A bright under-the-sea cake with a smiling shark, seashells and a big number on top.", "Kids' favourite"),
@@ -60,8 +66,6 @@
     P("teddy-tiers", "Teddy Bear Tiers", "kids", ["teddy-tiers"], "tiered",
       "Stacked tiers with hand-modelled teddy bears, a ladder and a big pink bow. A favourite for first birthdays and baby showers."),
 
-    P("dapper-shirt", "Dapper Shirt & Bow Tie", "celebration", ["dapper-shirt"], "single",
-      "A crisp collared shirt with a chocolate bow tie. A classic for Father's Day, retirements and birthdays for him."),
     P("maple-citizenship", "Maple Citizenship Cake", "celebration", ["maple-citizenship"], "single",
       "Red and white with maple leaves, flags and a sugar passport. Made for citizenship celebrations and Canada Day."),
     P("graduation-cap", "Graduation Cap Cake", "celebration", ["graduation-cap"], "single",
@@ -78,7 +82,7 @@
       "Cupcakes piped with buttercream roses in your colours. Shown in coral and green.", "Best seller"),
     P("chocolate-shard-cupcakes", "Chocolate Shard Cupcakes", "cupcakes", ["dipped-treats"], "cupcake",
       "Chocolate cupcakes with a tall vanilla swirl and a chocolate shard on top."),
-    P("dessert-cups", "Dessert Cups", "cupcakes", ["dessert-cups"], "cupcake",
+    P("dessert-cups", "Dessert Cups", "cupcakes", ["dessert-cups"], "dessert",
       "Individual layered dessert cups with fresh berries. Perfect for party tables and showers."),
 
     /* kept last on purpose: shows at the bottom of the shop */
@@ -167,5 +171,5 @@
     }
   ];
 
-  window.CA_DATA = { categories, products, portfolio, posts, SIZES, FLAVOURS, IMG };
+  window.CA_DATA = { categories, products, portfolio, posts, QUOTE, IMG };
 })();

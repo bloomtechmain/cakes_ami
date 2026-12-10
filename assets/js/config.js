@@ -19,7 +19,7 @@ window.CA_CONFIG = {
   },
 
   currency: "CAD",
-  leadTimeDays: 3,       // earliest pickup date offered at checkout = today + this many days
+  leadTimeDays: 5,       // days of notice shown for simple cakes (themed/sculpted/tiered: 2 weeks)
 
   /* ---------- Payments (Interac e-Transfer) ---------- */
   etransfer: {
@@ -39,6 +39,20 @@ window.CA_CONFIG = {
       contact: "template_m93es5l",          // contact / custom-cake enquiry → owner
       newsletter: ""        // OPTIONAL newsletter sign-up → owner
     }
+  },
+
+  /* ---------- Google reviews (home page) ----------
+     url:      the link to your reviews (Google Business Profile → Share → copy link)
+     writeUrl: the "leave a review" link (Business Profile → Ask for reviews → copy link)
+     reviews:  copy a few REAL reviews here so they show on the home page, e.g.
+               { name: "Priya S.", stars: 5, text: "The cake was beautiful…", when: "October 2026" }
+     Until url is filled in, the button searches Google for the business. */
+  googleReviews: {
+    url: "",
+    writeUrl: "",
+    rating: "",          // e.g. "5.0"
+    count: "",           // e.g. "23"
+    reviews: []
   },
 
   /* ---------- Forms fallback (optional) ----------

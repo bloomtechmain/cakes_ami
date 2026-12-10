@@ -91,6 +91,7 @@
       <img src="assets/img/logo.png" alt="${esc(B.name)} logo" width="120" height="125" loading="lazy">
       <p>Custom cakes and cupcakes, made to order and decorated by hand for life's sweetest moments.</p>
       ${socials ? `<div class="socials">${socials}</div>` : ""}
+      ${B.instagram ? `<a class="f-qr" href="${esc(B.instagram)}" target="_blank" rel="noopener"><img src="assets/img/instagram-qr.svg" alt="QR code for our Instagram, ${esc(B.instagramHandle)}" width="96" height="96" loading="lazy"><span>Scan to follow us<br>on Instagram<b>${esc(B.instagramHandle)}</b></span></a>` : ""}
     </div>
     <div><h4>Explore</h4><ul>
       <li><a href="shop.html">Shop cakes</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="about.html">Our story</a></li><li><a href="contact.html">Contact us</a></li>
@@ -173,8 +174,7 @@
   /* ---------- Products (no prices: every cake is quoted on request) ---------- */
   const byId = id => D.products.find(p => p.id === id);
   const catName = id => (D.categories.find(c => c.id === id) || {}).name || "";
-  const sizeList = p => D.SIZES[p.size];
-
+  
   function productCard(p) {
     return `<article class="p-card reveal">
   <a class="p-img" href="product.html?id=${p.id}">
@@ -259,6 +259,8 @@
     if (feat) feat.innerHTML = ["rose-basket", "garden-rose-tiers", "little-shark", "tea-party-teapot", "rose-swirl-cupcakes", "maple-citizenship", "teddy-tiers", "glam-makeup"].map(id => productCard(byId(id))).join("");
     const m = $("#homeMosaic");
     if (m) mosaic(m, D.portfolio.slice(0, 8));
+    $$('[data-count="designs"]').forEach(el => el.textContent = D.products.length);
+    pages.home2();
   };
 
   pages.shop = () => {
@@ -292,75 +294,25 @@
     if (!p) { root.innerHTML = `<div class="empty"><h3>We couldn't find that cake</h3><p><a class="btn" href="shop.html">Back to the shop</a></p></div>`; return; }
     document.title = `${p.name} | ${B.name}`;
     $("#crumbName").textContent = p.name;
-    const sizes = sizeList(p);
-    const isCup = p.size === "cupcake";
-    const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);   // only past days and today are locked
-    const FLAV_COLOURS = { "Vanilla Bean": "#F3E3B5", "Rich Chocolate": "#5B3426", "Red Velvet": "#A3202C", "Lemon": "#F6D84C", "Strawberry": "#F08AA0", "Marble": "linear-gradient(135deg,#F3E3B5 50%,#5B3426 50%)" };
     root.innerHTML = `
 <div class="pd-grid">
   <div class="pd-media">
     <div class="pd-main"><img id="pdMain" src="${p.images[0]}" alt="${esc(p.name)}"></div>
     ${p.images.length > 1 ? `<div class="pd-thumbs">${p.images.map((s, i) => `<button type="button" class="${i ? "" : "active"}" data-src="${s}" aria-label="View photo ${i + 1}"><img src="${s}" alt=""></button>`).join("")}</div>` : ""}
   </div>
-  <form class="pd-info" id="pdForm" novalidate>
+  <div class="pd-info">
     <span class="eyebrow">${esc(catName(p.category))}</span>
     <h1 style="font-size:clamp(2.2rem,4.5vw,3.4rem)">${esc(p.name)}</h1>
-    <p><span class="quote-badge">Price on request</span><span class="serves" id="pdServes"></span></p>
+    <p><span class="quote-badge">Price on request</span></p>
     <p class="lead" style="font-size:1.05rem">${esc(p.description)}</p>
-    <span id="quote"></span>
-    <div class="opt"><span class="opt-label">${isCup ? "Quantity" : "Size"} <span class="req">*</span></span>
-      <div class="opt-row sizes" role="radiogroup">${sizes.map((s, i) => `<input type="radio" name="size" id="sz${s.id}" value="${s.id}"><label for="sz${s.id}">${s.label}<small>${s.note}</small></label>`).join("")}</div>
-    </div>
-    <div class="opt"><span class="opt-label">Flavour <span class="req">*</span></span>
-      <div class="opt-row flav" role="radiogroup">${D.FLAVOURS.map((f, i) => `<input type="radio" name="flavour" id="fl${i}" value="${esc(f)}"><label for="fl${i}"><i style="--c:${FLAV_COLOURS[f] || "var(--lilac)"}"></i>${esc(f)}</label>`).join("")}<input type="radio" name="flavour" id="flOther" value="Other"><label for="flOther">＋ Other</label></div>
-      <div class="field b-other" id="flOtherWrap" hidden><input id="flOtherText" maxlength="60" placeholder="Which flavour? e.g. Coffee, Pistachio, Mango" aria-label="Other flavour"></div>
-    </div>
-    <div class="opt field"><label for="pdMsg">${isCup ? "Colour or theme notes" : "Message on cake"} <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></label>
-      <input id="pdMsg" maxlength="60" placeholder="${isCup ? "e.g. pink & gold for a shower" : "e.g. Happy 30th Sarah"}"></div>
-    <div class="opt"><span class="opt-label">Your details</span>
-      <div class="form-grid">
-        <div class="field"><label for="qName">Name <span class="req">*</span></label><input id="qName" name="qname" autocomplete="name" required></div>
-        <div class="field"><label for="qEmail">Email <span class="req">*</span></label><input id="qEmail" name="qemail" type="email" autocomplete="email" required></div>
-        <div class="field"><label for="qPhone">Phone <span class="req">*</span></label><input id="qPhone" name="qphone" type="tel" autocomplete="tel" required></div>
-        <div class="field"><label for="qDate">Pickup date <span class="req">*</span></label><input id="qDate" name="qdate" type="date" min="${isoDate(minDate)}" required></div>
-        <div class="field full"><label for="qNotes">Anything else?</label><textarea id="qNotes" name="qnotes" placeholder="Colours, design changes, allergies, number of guests"></textarea></div>
-      </div>
-    </div>
-    <input class="hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <div class="buy-row"><button class="btn" type="submit">${I.mail} Request a quote</button></div>
-    <div class="form-msg" id="qMsg" role="alert"></div>
-    <div class="note-box">${I.info}<div>Every cake is made to order, so we'll reply with a personal quote. Please ask at least <strong>${C.leadTimeDays} days</strong> ahead (1–2 weeks for themed and sculpted designs). Pickup only.</div></div>
-  </form>
+    <span id="quote" class="anchor"></span>
+    <div id="pdQuote"></div>
+    ${leadNote()}
+  </div>
 </div>`;
     $$(".pd-thumbs button").forEach(b => b.addEventListener("click", () => { $("#pdMain").src = b.dataset.src; $$(".pd-thumbs button").forEach(x => x.classList.toggle("active", x === b)); }));
-    const form = $("#pdForm"), out = $("#qMsg");
-    const upd = () => { const s = sizes.find(x => x.id === form.size.value); $("#pdServes").textContent = s ? s.note : ""; };
-    form.addEventListener("change", upd); upd();
-    const flWrap = $("#flOtherWrap"), flText = $("#flOtherText");
-    form.addEventListener("change", e => { if (e.target.name === "flavour") { flWrap.hidden = e.target.value !== "Other"; if (!flWrap.hidden) flText.focus(); } });
-    if (location.hash === "#quote") setTimeout(() => $("#qName").scrollIntoView({ behavior: "smooth", block: "center" }), 150);
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      if (form.company.value) return; // bot
-      if (!form.size.value) { out.className = "form-msg err show"; out.textContent = `Please choose a ${isCup ? "quantity" : "size"}.`; const sr = $(".opt-row.sizes", form); sr.classList.add("shake"); setTimeout(() => sr.classList.remove("shake"), 500); sr.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      if (!form.flavour.value) { out.className = "form-msg err show"; out.textContent = "Please choose a flavour."; const fr = $(".opt-row.flav", form); fr.classList.add("shake"); setTimeout(() => fr.classList.remove("shake"), 500); fr.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      if (form.flavour.value === "Other" && !flText.value.trim()) { out.className = "form-msg err show"; out.textContent = "Please type your flavour."; flText.focus(); return; }
-      const bad = $$("[required]", form).find(f => !f.value.trim() || (f.type === "email" && !/^\S+@\S+\.\S+$/.test(f.value)));
-      if (bad) { out.className = "form-msg err show"; out.textContent = "Please add your name, a valid email, phone and pickup date."; bad.focus(); return; }
-      if (form.qdate.value < form.qdate.min) { out.className = "form-msg err show"; out.textContent = "Please choose a date from tomorrow onwards."; form.qdate.focus(); return; }
-      const s = sizes.find(x => x.id === form.size.value), fl = form.flavour.value === "Other" ? flText.value.trim() : form.flavour.value, cakeMsg = $("#pdMsg").value.trim();
-      const name = form.qname.value.trim(), email = form.qemail.value.trim(), phone = form.qphone.value.trim() || "-", date = form.qdate.value || "-";
-      const details = [`Cake: ${p.name}`, `${isCup ? "Quantity" : "Size"}: ${s.label} (${s.note})`, `Flavour: ${fl}`, cakeMsg && `${isCup ? "Theme" : "Message on cake"}: ${cakeMsg}`, form.qnotes.value.trim() && `Notes: ${form.qnotes.value.trim()}`].filter(Boolean).join("\n");
-      const data = { Name: name, Email: email, Phone: phone, Cake: p.name, "Date needed": date, Details: "\n" + details };
-      const prm = { from_name: name, reply_to: email, phone, occasion: `Quote request: ${p.name}`, date_needed: date, guests: s.label + " (" + s.note + ")", enquiry: details };
-      const btn = $("button[type=submit]", form); btn.disabled = true;
-      sendForm("contact", `Quote request: ${p.name} (${name})`, data, prm).then(mode => {
-        out.className = "form-msg ok show";
-        out.textContent = mode === "mailto" ? "Your email app has opened with your request. Just press send!" : "Thank you! We'll reply with your quote within one business day.";
-        if (mode !== "mailto") form.reset(), upd(), flWrap.hidden = true;
-      }).catch(() => { out.className = "form-msg err show"; out.textContent = `Something went wrong. Please call us on ${B.phone}.`; })
-        .finally(() => { btn.disabled = false; });
-    });
+    quoteForm($("#pdQuote"), { product: p });
+    if (location.hash === "#quote") setTimeout(() => $("#quote").scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     const rel = $("#related");
     if (rel) rel.innerHTML = D.products.filter(x => x.category === p.category && x.id !== p.id).slice(0, 4).map(productCard).join("");
     reveal();
@@ -467,29 +419,170 @@
 
   /* ---------- Contact ---------- */
   pages.contact = () => {
-    const form = $("#contactForm"), msg = $("#ctMsg");
+    quoteForm($("#quoteForm"), { anchor: true });
     if (location.hash === "#custom") {   // re-land on the form after JS content and images shift the layout
       const go = () => $("#custom").scrollIntoView({ block: "start" });
       setTimeout(go, 100); window.addEventListener("load", () => setTimeout(go, 50), { once: true });
     }
-    const d = new Date(); d.setDate(d.getDate() + 1); form.date.min = isoDate(d);   // only past days and today are locked
-    const send = $("#ctSend");
+  };
+
+  /* ---------- Home: Google reviews ---------- */
+  pages.home2 = () => {
+    const host = $("#reviews"); if (!host) return;
+    const G = C.googleReviews || {};
+    const readUrl = G.url || "https://www.google.com/search?q=" + encodeURIComponent(B.name + " " + B.area + " reviews");
+    const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${I.star.repeat(Math.round(n))}</span>`;
+    const list = (G.reviews || []).filter(r => r && r.text);
+    host.innerHTML = `
+${G.rating ? `<p class="rv-summary">${stars(+G.rating)}<strong>${esc(G.rating)}</strong> on Google${G.count ? ` · ${esc(G.count)} reviews` : ""}</p>` : ""}
+${list.length ? `<div class="rv-grid">${list.map(r => `<figure class="rv-card reveal">${stars(r.stars || 5)}<blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.name || "")}${r.when ? `<small>${esc(r.when)}</small>` : ""}</figcaption></figure>`).join("")}</div>` :
+  `<p class="center muted rv-empty">Ordered from us before? We'd love to hear how your cake went.</p>`}
+<p class="center rv-btns">
+  <a class="g-btn" href="${esc(readUrl)}" target="_blank" rel="noopener">
+    <span class="g-logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>
+    <span class="g-text"><span class="stars" aria-hidden="true">${I.star.repeat(5)}</span><b>Read our Google reviews</b></span>
+    <span class="g-arrow" aria-hidden="true">→</span>
+  </a>
+  ${G.writeUrl ? `<a class="btn" href="${esc(G.writeUrl)}" target="_blank" rel="noopener">Leave a review</a>` : ""}
+</p>`;
+  };
+
+  /* ---------- Quote form: one form for the Contact page and every cake page ---------- */
+  const Q = D.QUOTE;
+  const leadNote = () => `<div class="note-box">${I.info}<div>Every cake is made to order, so we'll reply with a personal quote. Please give us at least <strong>${C.leadTimeDays} days</strong> for simple cakes and <strong>2 weeks</strong> for themed, sculpted or tiered designs. Pickup only.</div></div>`;
+
+  function quoteForm(host, opts = {}) {
+    const p = opts.product;
+    const preKind = p ? ({ cupcake: "cupcakes", dessert: "dessert" }[p.kind] || "cake") : "";
+    const preTiers = p && preKind === "cake" ? (p.kind === "tiered" ? 2 : 1) : "";
+    const tiles = (name, list, pre) => list.map(o => `<label class="tile sm"><input type="radio" name="${name}" value="${esc(o.v)}"${o.v === pre ? " checked" : ""}><span class="emo">${o.emo}</span><b>${esc(o.label || o.v)}</b></label>`).join("");
+    const chips = (name, list, pre) => list.map(o => (typeof o === "string" ? { v: o } : o)).map(o => `<label class="pchip"><input type="radio" name="${name}" value="${esc(o.v)}"${o.v === pre ? " checked" : ""}><span>${esc(o.v)}${o.note ? `<small>${esc(o.note)}</small>` : ""}</span></label>`).join("");
+    host.innerHTML = `
+<form class="card builder" id="qForm" novalidate>${opts.anchor ? '<span id="custom" class="anchor"></span>' : ""}
+  <h3>${p ? "Request a quote for this design" : "Get a free quote"}</h3>
+  <p class="muted b-sub">Tap a few choices and we'll reply with a personal quote within one business day.</p>
+  <ol class="b-progress two" aria-label="Steps"><li class="on"><span>1</span>Your order</li><li><span>2</span>Your details</li></ol>
+
+  <div class="b-step on" data-step="1">
+    <p class="b-label">Theme <span class="req">*</span></p>
+    <div class="tiles t3" data-group="theme">${tiles("theme", Q.themes)}</div>
+    <div class="field b-other" id="qThemeWrap" hidden><input id="qThemeText" name="themeText" maxlength="60" aria-label="Tell us more about the occasion"></div>
+
+    <p class="b-label">What would you like? <span class="req">*</span></p>
+    <div class="tiles t3" data-group="kind">${tiles("kind", Q.kinds, preKind)}</div>
+
+    <div class="b-branch" data-for="cake" hidden>
+      <p class="b-label">Cake size <span class="req">*</span></p>
+      <div class="pchips" data-group="cakeSize">${chips("cakeSize", Q.cakeSizes)}</div>
+      <p class="b-label">How many tiers? <span class="req">*</span></p>
+      <div class="field b-num"><input id="qTiers" name="tiers" type="number" min="1" step="1" value="${preTiers}" inputmode="numeric" placeholder="e.g. 1" aria-label="How many tiers"></div>
+    </div>
+
+    <div class="b-branch" data-for="cupcakes" hidden>
+      <p class="b-label">Cupcakes per box <span class="req">*</span></p>
+      <div class="pchips" data-group="box">${chips("box", Q.cupcakeBox)}</div>
+    </div>
+
+    <div class="b-branch" data-for="dessert" hidden>
+      <p class="b-label">Amount of dessert cups <span class="req">*</span> <small>minimum ${Q.dessertMin}</small></p>
+      <div class="field b-num"><input id="qCups" name="cups" type="number" min="${Q.dessertMin}" step="1" value="${Q.dessertMin}" inputmode="numeric" aria-label="Amount of dessert cups"></div>
+      <p class="b-label">Cup size <span class="req">*</span></p>
+      <div class="pchips" data-group="cup">${chips("cup", Q.dessertSizes)}</div>
+    </div>
+
+    <div class="b-branch" data-for="any" hidden>
+      <p class="b-label">Flavour <span class="req">*</span> <small>pick any</small></p>
+      <div class="pchips" data-group="flavour" id="qFlav"></div>
+      <div class="field b-other" id="qFlavWrap" hidden><input id="qFlavText" name="flavourText" maxlength="60" placeholder="Which flavour? e.g. Coffee, Pistachio, Mango" aria-label="Other flavour"></div>
+      <div class="form-grid" style="margin-top:24px">
+        <div class="field full" id="qIdeaWrap"><label for="qIdea"><span id="qIdeaLabel">Your cake idea</span> <span class="req" id="qIdeaReq">*</span></label><textarea id="qIdea" name="idea" rows="3"></textarea></div>
+        <div class="field full"><label for="qNotes">Additional notes</label><textarea id="qNotes" name="notes" rows="2" placeholder="Allergies, message on the cake, pickup time, anything else"></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="b-step" data-step="2">
+    <div class="form-grid">
+      <div class="field"><label for="qName">Your name <span class="req">*</span></label><input id="qName" autocomplete="name" required></div>
+      <div class="field"><label for="qEmail">Email <span class="req">*</span></label><input id="qEmail" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="qPhone">Phone <span class="req">*</span></label><input id="qPhone" type="tel" autocomplete="tel" required></div>
+      <div class="field"><label for="qDate">Pickup date <span class="req">*</span></label><input id="qDate" type="date" required></div>
+    </div>
+  </div>
+
+  <input class="hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="form-msg" id="qMsg" role="status"></div>
+  <div class="b-nav">
+    <button class="btn ghost" type="button" id="qBack" hidden>Back</button>
+    <button class="btn" type="button" id="qNext">Next</button>
+    <button class="btn" type="submit" id="qSend" hidden>Send my request</button>
+  </div>
+</form>`;
+
+    const form = $("#qForm", host), msg = $("#qMsg", form), send = $("#qSend", form), back = $("#qBack", form), next = $("#qNext", form);
+    const dateIn = $("#qDate", form);
+    const t = new Date(); t.setDate(t.getDate() + 1); dateIn.min = isoDate(t);   // only past days and today are locked
     const pick = n => $$(`[name="${n}"]:checked`, form).map(i => i.value).join(", ");
-    const say = (t, ok) => { msg.className = "form-msg show " + (ok ? "ok" : "err"); msg.textContent = t; };
-    const flavOther = $("#ctFlavOther"), flavWrap = $("#ctFlavWrap"), occWrap = $("#ctOccWrap");
-    const occasion = () => { const o = pick("occasion"), t = form.occasionText.value.trim(); return o === "Something else" && t ? t : o; };
-    const flavours = () => [pick("flavour"), flavOther.checked && form.flavourText.value.trim()].filter(Boolean).join(", ");
+    const say = (txt, ok) => { msg.className = "form-msg show " + (ok ? "ok" : "err"); msg.textContent = txt; };
+    const shake = el => { el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 500); el.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    const grp = n => $(`[data-group="${n}"]`, form);
+    const themeWrap = $("#qThemeWrap", form), themeText = $("#qThemeText", form);
+    const flavWrap = $("#qFlavWrap", form), flavText = $("#qFlavText", form), idea = $("#qIdea", form);
+    const kind = () => pick("kind");
+    const kindLabel = () => (Q.kinds.find(k => k.v === kind()) || {}).label || "";
+    const ideaNeeded = () => !p && kind() !== "dessert";
+
+    // flavour chips depend on what they're ordering
+    function drawFlavours() {
+      const k = kind(); if (!k) return;
+      const was = $$('[name="flavour"]:checked', form).map(i => i.value);
+      $("#qFlav", form).innerHTML = Q.flavours[k].map(f => `<label class="pchip sw"><input type="checkbox" name="flavour" value="${esc(f)}"${was.includes(f) ? " checked" : ""}><span><i style="--c:${Q.swatch[f] || "var(--lilac)"}"></i>${esc(f)}</span></label>`).join("")
+        + `<label class="pchip"><input type="checkbox" id="qFlavOther"${flavWrap.hidden ? "" : " checked"}><span>＋ Other</span></label>`;
+    }
+    function syncKind() {
+      const k = kind();
+      $$(".b-branch", form).forEach(b => b.hidden = !(b.dataset.for === k || (b.dataset.for === "any" && k)));
+      drawFlavours();
+      const word = { cake: "cake", cupcakes: "cupcake" }[k] || "";
+      $("#qIdeaWrap", form).hidden = k === "dessert";
+      $("#qIdeaLabel", form).textContent = p ? "Changes or personal touches" : `Your ${word} idea`;
+      $("#qIdeaReq", form).hidden = !ideaNeeded();
+      idea.placeholder = p ? "Colours, name or age, changes to this design" : "Theme, colours, message, inspiration links…";
+    }
+    syncKind();
+
     form.addEventListener("change", e => {
-      if (e.target.name === "occasion") {
+      const n = e.target.name;
+      if (msg.classList.contains("err")) msg.className = "form-msg";
+      if (n === "theme") {
+        const th = Q.themes.find(x => x.v === e.target.value);
+        themeWrap.hidden = !th.ask; themeText.placeholder = th.ask || ""; themeText.value = "";
+        if (th.ask) themeText.focus();
         msg.className = "form-msg";
-        occWrap.hidden = e.target.value !== "Something else";
-        if (!occWrap.hidden) form.occasionText.focus();
       }
-      if (e.target === flavOther) { flavWrap.hidden = !flavOther.checked; if (flavOther.checked) form.flavourText.focus(); }
+      if (n === "kind") syncKind();
+      if (e.target.id === "qFlavOther") { flavWrap.hidden = !e.target.checked; if (e.target.checked) flavText.focus(); }
     });
-    form.addEventListener("reset", () => { flavWrap.hidden = true; occWrap.hidden = true; });
-    const steps = $$(".b-step", form), dots = $$(".b-progress li", form), back = $("#ctBack"), next = $("#ctNext");
-    const occ = $("[data-group=occasion]", form);
+
+
+    const theme = () => { const v = pick("theme"), x = themeText.value.trim(); if (!x) return v; return v === "Something else" ? x : `${v} (${x})`; };
+    const flavours = () => [pick("flavour"), !flavWrap.hidden && flavText.value.trim()].filter(Boolean).join(", ");
+    const num = el => Math.floor(+el.value || 0);
+    // what they're ordering, in a few words
+    function order() {
+      const k = kind();
+      if (k === "cake") {
+        const t = num($("#qTiers", form)), tiers = `${t} tier${t > 1 ? "s" : ""}`;
+        return { short: `${pick("cakeSize")} cake, ${tiers}`, lines: [["Size", pick("cakeSize")], ["Tiers", tiers]] };
+      }
+      if (k === "cupcakes") {
+        return { short: `Cupcakes, ${pick("box")}`, lines: [["Cupcakes", pick("box")]] };
+      }
+      const n = num($("#qCups", form));
+      return { short: `${n} × ${pick("cup")} dessert cups`, lines: [["Dessert cups", `${n} cups, ${pick("cup")} each`]] };
+    }
+
+    const steps = $$(".b-step", form), dots = $$(".b-progress li", form);
     function show(i) {
       steps.forEach((s, j) => s.classList.toggle("on", j === i));
       dots.forEach((s, j) => { s.classList.toggle("on", j === i); s.classList.toggle("done", j < i); });
@@ -497,45 +590,68 @@
       msg.className = "form-msg";
       const top = form.getBoundingClientRect().top;
       if (top < 0) window.scrollTo({ top: window.scrollY + top - 100, behavior: "smooth" });
-      if (i === 1) setTimeout(() => form.name.focus({ preventScroll: true }), 50);
+      if (i === 1) setTimeout(() => $("#qName", form).focus({ preventScroll: true }), 50);
     }
-    const shake = el => { el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 500); };
     const step1Ok = () => {
-      if (!pick("occasion")) { say("Please choose an occasion."); shake(occ); return false; }
+      if (!pick("theme")) { say("Please choose a theme."); shake(grp("theme")); return false; }
+      const k = kind();
+      if (!k) { say("Please choose a cake, cupcakes or dessert cups."); shake(grp("kind")); return false; }
+      if (k === "cake") {
+        if (!pick("cakeSize")) { say("Please choose a cake size."); shake(grp("cakeSize")); return false; }
+        if (num($("#qTiers", form)) < 1) { say("Please type how many tiers."); $("#qTiers", form).focus(); return false; }
+      }
+      if (k === "cupcakes") {
+        if (!pick("box")) { say("Please choose 6 or 12 cupcakes per box."); shake(grp("box")); return false; }
+      }
+      if (k === "dessert") {
+        if (num($("#qCups", form)) < Q.dessertMin) { say(`The minimum order is ${Q.dessertMin} dessert cups.`); $("#qCups", form).focus(); return false; }
+        if (!pick("cup")) { say("Please choose a cup size."); shake(grp("cup")); return false; }
+      }
       if (!flavours()) {
-        if (flavOther.checked) { say("Please type your flavour."); form.flavourText.focus(); }
-        else { say("Please pick at least one flavour."); shake($("[data-group=flavour]", form)); }
+        if (!flavWrap.hidden) { say("Please type your flavour."); flavText.focus(); }
+        else { say("Please pick at least one flavour."); shake(grp("flavour")); }
         return false;
       }
-      if (!form.message.value.trim()) { say("Please tell us a little about your cake idea."); form.message.focus(); return false; }
+      if (ideaNeeded() && !idea.value.trim()) { say(`Please tell us a little about your ${kind() === "cupcakes" ? "cupcake" : "cake"} idea.`); idea.focus(); return false; }
       return true;
     };
     next.addEventListener("click", () => { if (step1Ok()) show(1); });
     back.addEventListener("click", () => show(0));
     dots[0].addEventListener("click", () => show(0));
     form.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && !next.hidden) { e.preventDefault(); next.click(); } });
-    form.addEventListener("submit", e => {
+
+    form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (form.company.value) return;
+      if (form.company.value) return; // bot
       if (!next.hidden) return next.click();
       if (!step1Ok()) return show(0);
       const bad = $$("[required]", steps[1]).find(f => !f.value.trim() || (f.type === "email" && !/^\S+@\S+\.\S+$/.test(f.value)));
       if (bad) { say("Please add your name, a valid email, phone and pickup date."); bad.focus(); return; }
-      if (form.date.value < form.date.min) { say("Please choose a pickup date from tomorrow onwards."); form.date.focus(); return; }
-      const f = { Occasion: occasion(), Guests: pick("guests") || "-", Flavours: flavours() || "-",
-        "Pickup date": form.date.value || "-", "Cake idea": form.message.value.trim() || "-" };
-      const enquiry = Object.entries(f).map(([k, v]) => `${k}: ${v}`).join("\n");
-      const data = Object.assign({ Name: form.name.value, Email: form.email.value, Phone: form.phone.value || "-" }, f);
-      const params = { from_name: form.name.value, reply_to: form.email.value, phone: form.phone.value || "-",
-        occasion: f.Occasion, date_needed: f["Pickup date"], guests: f.Guests, enquiry };
-      send.disabled = true;
-      sendForm("contact", `Cake request: ${f.Occasion} from ${form.name.value}`, data, params).then(mode => {
-        if (mode !== "mailto") { form.reset(); show(0); }
-        say(mode === "mailto" ? "Your email app has opened with your request. Just press send!" : "Thank you! We'll reply with your quote within one business day.", true);
-      }).catch(() => say(`Something went wrong. Please call or text us on ${B.phone}.`))
-        .finally(() => { send.disabled = false; });
+      if (dateIn.value < dateIn.min) { say("Please choose a pickup date from tomorrow onwards."); dateIn.focus(); return; }
+
+      const name = $("#qName", form).value.trim(), email = $("#qEmail", form).value.trim(), phone = $("#qPhone", form).value.trim(), date = dateIn.value;
+      const o = order(), notes = $("#qNotes", form).value.trim(), ideaTxt = kind() === "dessert" ? "" : idea.value.trim();
+      const lines = [["Theme", theme()], ["Order", kindLabel()], p && ["Design", p.name], ...o.lines, ["Flavours", flavours()],
+        ideaTxt && [p ? "Changes" : "Idea", ideaTxt], notes && ["Notes", notes]].filter(Boolean);
+      const enquiry = lines.map(([k, v]) => `${k}: ${v}`).join("\n");
+      const data = Object.assign({ Name: name, Email: email, Phone: phone, "Pickup date": date }, Object.fromEntries(lines));
+      const prm = { from_name: name, reply_to: email, phone, date_needed: date, guests: o.short, enquiry,
+        occasion: `${theme()}: ${kindLabel()}${p ? ` (${p.name})` : ""}` };
+      const subject = `Quote request: ${kindLabel()}${p ? ` (${p.name})` : ""} for ${theme()}, from ${name}`;
+
+      send.disabled = true; send.textContent = "Sending…";
+      try {
+        const mode = await sendForm("contact", subject, data, prm);
+        if (mode === "mailto") say("Your email app has opened with your request. Just press send!", true);
+        else {
+          form.reset(); themeWrap.hidden = flavWrap.hidden = true; syncKind(); show(0);
+          say("Thank you! We'll reply with your quote within one business day.", true);
+        }
+      } catch (err) {
+        say(`Something went wrong. Please call or text us on ${B.phone}.`);
+      } finally { send.disabled = false; send.textContent = "Send my request"; }
     });
-  };
+  }
 
   /* ---------- Fill contact placeholders on any page ---------- */
   function fillBusiness() {
@@ -553,7 +669,7 @@
   const BANNER = {
     about: ["red-rose-bouquet", "woodland-fox", "rose-cupcakes"], shop: ["rose-basket", "garden-rose-tiers", "rose-cupcakes"],
     gallery: ["teapot", "silver-jubilee", "little-shark"],
-    contact: ["bride-to-be", "frangipani-leaf", "glam-makeup"], track: ["dessert-cups", "dapper-shirt", "rose-cupcakes"]
+    contact: ["garden-rose-tiers", "frangipani-leaf", "glam-makeup"], track: ["dessert-cups", "graduation-cap", "rose-cupcakes"]
   };
   function bannerPhotos() {
     const b = $(".page-banner .container"), imgs = BANNER[page];
