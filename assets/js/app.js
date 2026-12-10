@@ -317,7 +317,52 @@
     $$('[data-count="designs"]').forEach(el => el.textContent = D.products.length);
     pages.home2();
     pages.homeCare();
+    journey();
   };
+
+  /* ---------- Home: "How ordering works" steps ----------
+     A looping sequence while the section is on screen: the icing trail
+     draws, the steps pop in one by one, it holds, then resets and replays.
+     On phones the trail runs vertically and is shaped to the real badge positions. */
+  function journey() {
+    const J = $(".journey"); if (!J) return;
+    const steps = $$(".jr-step", J);
+    const svg = $(".jr-trail-v", J), line = $(".jr-line-v", J), draw = $(".jr-draw-v", J);
+    const mobile = matchMedia("(max-width: 760px)");
+    const build = () => {
+      if (!svg || !mobile.matches) return;
+      const jr = J.getBoundingClientRect();
+      const pts = steps.map(s => { const b = $(".jr-badge", s).getBoundingClientRect(); return [b.left - jr.left + b.width / 2, b.top - jr.top + b.height / 2]; });
+      svg.setAttribute("viewBox", `0 0 ${jr.width} ${jr.height}`);
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], bx = x0 + (i % 2 ? 1 : -1) * 38, h = (y1 - y0) * .3;
+        d += `C${bx} ${y0 + h} ${bx} ${y1 - h} ${x1} ${y1}`;
+      }
+      line.setAttribute("d", d); draw.setAttribute("d", d);
+    };
+    addEventListener("resize", build);
+    addEventListener("load", build, { once: true });
+    build();
+
+    const show = on => { J.classList.toggle("play", on); steps.forEach(s => s.classList.toggle("on", on)); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) { show(true); return; }
+
+    const PLAY = 6800, RESET = 700, GAP = 400;   // ms: play + hold, fade out, pause
+    let timer = null, visible = false;
+    const cycle = () => {
+      J.classList.remove("reset"); show(true);
+      timer = setTimeout(() => {
+        J.classList.add("reset"); show(false);
+        timer = setTimeout(() => { timer = setTimeout(visible ? cycle : stop, GAP); }, RESET);
+      }, PLAY);
+    };
+    const stop = () => { clearTimeout(timer); timer = null; };
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && !timer) { build(); cycle(); }
+    }, { threshold: .25 }).observe(J);
+  }
 
   pages.shop = () => {
     const grid = $("#shopGrid"), chips = $("#shopCats"), q = $("#shopSearch"), sort = $("#shopSort"), countEl = $("#shopCount");

@@ -5,3 +5,5 @@ _incoming/
 
 # Notes and work logs (kept locally only)
 *.md
+.vercel
+.env*
